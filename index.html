@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مسح QR Code</title>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .description {
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+        
+        .scanner-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        #video {
+            width: 100%;
+            display: block;
+            background-color: #000;
+        }
+        
+        .scan-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        
+        .scan-frame {
+            width: 70%;
+            height: 70%;
+            border: 2px solid #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.3);
+        }
+        
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background-color: #ff3b3b;
+            top: 15%;
+            animation: scan 2s linear infinite;
+        }
+        
+        @keyframes scan {
+            0% { top: 15%; }
+            50% { top: 85%; }
+            100% { top: 15%; }
+        }
+        
+        .controls {
+            margin-bottom: 30px;
+        }
+        
+        button {
+            background: linear-gradient(to right, #ff8a00, #da1b60);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        #stopButton {
+            background: linear-gradient(to right, #eb3349, #f45c43);
+        }
+        
+        .result-container {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: right;
+            display: none;
+        }
+        
+        .result-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #ffcc00;
+        }
+        
+        #result {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            word-break: break-all;
+            text-align: right;
+            direction: ltr;
+        }
+        
+        #copyButton {
+            background: linear-gradient(to right, #00b09b, #96c93d);
+        }
+        
+        .status {
+            margin-top: 15px;
+            font-size: 1rem;
+            min-height: 24px;
+        }
+        
+        .instructions {
+            margin-top: 30px;
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: right;
+        }
+        
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #ffcc00;
+        }
+        
+        .instructions ol {
+            padding-right: 20px;
+            line-height: 1.8;
+        }
+        
+        .instructions li {
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            button {
+                display: block;
+                width: 100%;
+                margin: 10px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>مسح QR Code</h1>
+        <p class="description">تطبيق ويب لمسح رموز QR باستخدام كاميرا جهازك. اضغط على "بدء المسح" للبدء.</p>
+        
+        <div class="scanner-container">
+            <video id="video" playsinline></video>
+            <div class="scan-overlay">
+                <div class="scan-frame"></div>
+                <div class="scan-line"></div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="startButton">بدء المسح</button>
+            <button id="stopButton">إيقاف المسح</button>
+        </div>
+        
+        <div class="status" id="status"></div>
+        
+        <div class="result-container" id="resultContainer">
+            <div class="result-title">تم العثور على QR Code:</div>
+            <div id="result"></div>
+            <button id="copyButton">نسخ النص</button>
+        </div>
+        
+        <div class="instructions">
+            <h3>كيفية الاستخدام:</h3>
+            <ol>
+                <li>انقر على زر "بدء المسح" للسماح بالوصول إلى الكاميرا</li>
+                <li>وجه الكاميرا نحو رمز QR ليتم مسحه</li>
+                <li>سيظهر النص الممسوح تلقائياً في منطقة النتائج</li>
+                <li>يمكنك نسخ النص باستخدام زر "نسخ النص"</li>
+                <li>انقر على "إيقاف المسح" لإيقاف الكاميرا</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        // العناصر الرئيسية
+        const video = document.getElementById('video');
+        const startButton = document.getElementById('startButton');
+        const stopButton = document.getElementById('stopButton');
+        const statusElement = document.getElementById('status');
+        const resultContainer = document.getElementById('resultContainer');
+        const resultElement = document.getElementById('result');
+        const copyButton = document.getElementById('copyButton');
+        
+        // المتغيرات
+        let stream = null;
+        let scanning = false;
+        let animationFrameId = null;
+        
+        // بدء المسح
+        startButton.addEventListener('click', async () => {
+            try {
+                statusElement.textContent = 'جاري الوصول إلى الكاميرا...';
+                
+                // طلب الإذن للوصول إلى الكاميرا
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'environment', // استخدام الكاميرا الخلفية إن أمكن
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                });
+                
+                video.srcObject = stream;
+                video.setAttribute('playsinline', true); // مهم للأجهزة المحمولة
+                video.play();
+                
+                statusElement.textContent = 'الكاميرا نشطة. قم بتوجيهها نحو رمز QR.';
+                startButton.disabled = true;
+                stopButton.disabled = false;
+                
+                // بدء عملية المسح
+                scanning = true;
+                scanQRCode();
+                
+            } catch (err) {
+                console.error('خطأ في الوصول إلى الكاميرا:', err);
+                statusElement.textContent = 'فشل في الوصول إلى الكاميرا. يرجى التحقق من الأذونات.';
+            }
+        });
+        
+        // إيقاف المسح
+        stopButton.addEventListener('click', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            
+            video.srcObject = null;
+            scanning = false;
+            
+            statusElement.textContent = 'تم إيقاف المسح.';
+            startButton.disabled = false;
+            stopButton.disabled = true;
+        });
+        
+        // نسخ النص
+        copyButton.addEventListener('click', () => {
+            const textToCopy = resultElement.textContent;
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const originalText = copyButton.textContent;
+                copyButton.textContent = 'تم النسخ!';
+                
+                setTimeout(() => {
+                    copyButton.textContent = originalText;
+                }, 2000);
+            }).catch(err => {
+                console.error('فشل في نسخ النص:', err);
+                statusElement.textContent = 'فشل في نسخ النص.';
+            });
+        });
+        
+        // مسح رمز QR
+        function scanQRCode() {
+            if (!scanning) return;
+            
+            // إنشاء عنصر canvas لتحليل الإطار
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            
+            // تعيين أبعاد canvas لتتناسب مع الفيديو
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // رسم الإطار الحالي على canvas
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // الحصول على بيانات الصورة
+            const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+            
+            // محاولة فك تشفير رمز QR
+            const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                inversionAttempts: 'dontInvert',
+            });
+            
+            // إذا تم العثور على رمز QR
+            if (code) {
+                resultElement.textContent = code.data;
+                resultContainer.style.display = 'block';
+                statusElement.textContent = 'تم العثور على رمز QR!';
+                
+                // إيقاف المسح مؤقتًا لمدة 3 ثوانٍ
+                scanning = false;
+                setTimeout(() => {
+                    scanning = true;
+                    scanQRCode();
+                }, 3000);
+                
+                return;
+            }
+            
+            // الاستمرار في المسح
+            animationFrameId = requestAnimationFrame(scanQRCode);
+        }
+        
+        // إعدادات أولية
+        stopButton.disabled = true;
+    </script>
+</body>
+</html>
